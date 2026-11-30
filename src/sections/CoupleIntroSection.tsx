@@ -7,6 +7,8 @@ import { SectionTitle } from "../components/SectionTitle";
 import { asset } from "../utils/asset";
 import { useInView } from "../utils/useInView";
 import { PhotoGuard } from "../components/PhotoGuard";
+import { IS_XMAS } from "../utils/season";
+import { XmasDeco } from "../components/XmasDeco";
 
 type Props = { data: WeddingConfig };
 
@@ -33,9 +35,12 @@ function InfoRow({ label, value }: { label: string; value?: string }) {
 const FALLBACK_PHOTO = asset("images/main_img.webp");
 
 function PhotoCard({
-  info
+  info,
+  xmasLights = false,
 }: {
   info: CoupleInfo;
+  /** 12월 시즌에 사진 위쪽 가운데에 전구 줄을 건다. */
+  xmasLights?: boolean;
 }) {
   const tempImg = FALLBACK_PHOTO;
 
@@ -59,6 +64,23 @@ function PhotoCard({
             />
           )}
           <PhotoGuard />
+
+          {/* 전구 줄. PhotoGuard 위에 올리되 클릭은 통과시킨다.
+              원본이 약 43° 기울어진 대각선 그림이라 -43° 돌려서 **수평으로 눕힌다.**
+              회전해도 요소 박스(96×96)는 그대로라, 눕힌 줄은 박스 **세로 가운데**를
+              지난다. 그래서 박스를 사진 위로 28px 올려 줄이 상단에 걸리게 했다.
+              사진 박스가 overflow-hidden 이라 삐져나온 부분은 잘린다. */}
+          {IS_XMAS && xmasLights ? (
+            <img
+              src={asset("images/light_line.webp")}
+              alt=""
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-[-28px] z-10 h-[108px] w-auto -translate-x-1/2 rotate-[-43deg]"
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          ) : null}
         </div>
       </div>
 
@@ -215,13 +237,34 @@ function CoupleIntroSectionBase({ data }: Props) {
       <div ref={inViewRef} className="mx-auto max-w-3xl">
         {/* sectionRef는 GSAP context 범위용 */}
         <div ref={sectionRef}>
-          <SectionTitle english="ABOUT US" korean="저희를 소개합니다" />
+          {/* 12월 시즌: 제목 왼쪽 종.
+              종처럼 좌우로 흔들리면서 제목 뒤를 천천히 왕복한다.
+              제목 쪽이 z-10 이라 종은 글자 **뒤로** 지나간다. */}
+          <div className="relative">
+            {IS_XMAS && (
+              <XmasDeco
+                src="bell.webp"
+                className="absolute left-2 top-1/2 z-0 -translate-y-1/2"
+                imgClassName="h-12 w-auto"
+                motion="swing"
+                tilt={26}
+                swing={16}
+                duration="2s"
+                patrol={210}
+                patrolDuration="8.5s"
+              />
+            )}
+
+            <div className="relative z-10">
+              <SectionTitle english="ABOUT US" korean="저희를 소개합니다" />
+            </div>
+          </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4 items-stretch">
             {/* 신랑 카드 */}
             <div ref={groomRef}>
               {data.groomInfo ? (
-                <PhotoCard info={data.groomInfo} />
+                <PhotoCard info={data.groomInfo} xmasLights />
               ) : (
                 <div className="rounded-2xl border border-dashed border-neutral-200 bg-white" />
               )}
@@ -230,7 +273,7 @@ function CoupleIntroSectionBase({ data }: Props) {
             {/* 신부 카드 */}
             <div ref={brideRef}>
               {data.brideInfo ? (
-                <PhotoCard info={data.brideInfo} />
+                <PhotoCard info={data.brideInfo} xmasLights />
               ) : (
                 <div className="rounded-2xl border border-dashed border-neutral-200 bg-white" />
               )}

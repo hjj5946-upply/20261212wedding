@@ -16,6 +16,8 @@ import { GiftAccountsSection } from "../sections/GiftAccountsSection";
 // import { GuestbookSection } from "../sections/GuestbookSection";
 // import { supabase } from "../lib/supabase";
 import { BgmFloating } from "../components/BgmFloating";
+import { SnowOverlay } from "../components/SnowOverlay";
+import { IS_XMAS } from "../utils/season";
 import { getBgmEnabled, initBgm, isBgmPlaying, playBgm } from "../utils/bgm";
 import { buildMapLinks, openDeepLinkOrFallback } from "../utils/mapNavigation";
 
@@ -180,6 +182,9 @@ export function Invitation() {
 
   return (
     <>
+      {/* 12월 시즌: 본문 눈 레이어 (히어로 눈과 별개, 히어로 구간에서는 투명) */}
+      {IS_XMAS && <SnowOverlay />}
+
       <BgmFloating />
 
       <Toast
@@ -224,7 +229,7 @@ export function Invitation() {
         /> */}
         {/* 방명록 일시 비활성화 */}
         {/* <GuestbookSection onToast={onGuestbookToast} /> */}
-        <FooterSection />
+        <FooterSection data={data} />
       </main>
     </>
   );

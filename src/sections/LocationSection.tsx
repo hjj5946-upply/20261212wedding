@@ -3,6 +3,8 @@ import type { WeddingConfig } from "../config/wedding";
 import { Button } from "../components/Button";
 import { Section } from "../components/Section";
 import { SectionTitle } from "../components/SectionTitle";
+import { IS_XMAS } from "../utils/season";
+import { XmasDeco } from "../components/XmasDeco";
 
 type Props = {
   data: WeddingConfig;
@@ -180,7 +182,24 @@ function LocationSectionBase({ data, onOpenMap, onCopy }: Props) {
   return (
     <Section id="location" className="px-5 py-12 border-t border-neutral-100">
       <div className="mx-auto max-w-md">
-        <SectionTitle english="LOCATION" korean="오시는 길" />
+        {/* 12월 시즌: 리스가 흔들리면서 제목 뒤를 왕복한다. */}
+        <div className="relative">
+          {IS_XMAS && (
+            <XmasDeco
+              src="tree_ring.webp"
+              className="absolute left-0 top-1/2 z-0 -translate-y-1/2"
+              imgClassName="h-12 w-auto"
+              motion="swing"
+              swing={8}
+              duration="2.4s"
+              patrol={220}
+              patrolDuration="9s"
+            />
+          )}
+          <div className="relative z-10">
+            <SectionTitle english="LOCATION" korean="오시는 길" />
+          </div>
+        </div>
 
         {/* 기존 약도 이미지: 주석 처리 */}
         {/*

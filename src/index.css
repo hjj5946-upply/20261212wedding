@@ -225,3 +225,112 @@
 .animate-eq1 { animation: eq1 0.9s ease-in-out infinite; }
 .animate-eq2 { animation: eq2 0.8s ease-in-out infinite; }
 .animate-eq3 { animation: eq3 1.0s ease-in-out infinite; }
+/* ── 12월 시즌: 결혼 날짜(12일) 링 효과 ──
+ *
+ * 두 겹이다.
+ *  1) .xmas-ring        : 점선 링이 4초에 한 바퀴 돈다.
+ *  2) .xmas-ring-ripple : 같은 자리에서 링이 퍼지며 사라진다(파동).
+ *
+ * ⚠️ transform-box / transform-origin 을 **명시**한다. <svg> 루트 요소는 브라우저마다
+ *    기본 기준점이 달라서(좌상단으로 잡히는 경우가 있다) 생략하면 제자리에서 돌지 않거나
+ *    엉뚱하게 움직인다.
+ * ⚠️ 모션 최소화에서도 끄지 않는다. 껐더니 '아무 효과도 안 보인다'가 됐다. 대신 느리게.
+ */
+.xmas-ring,
+.xmas-ring-ripple {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.xmas-ring {
+  animation: xmas-ring-spin 4s linear infinite;
+}
+
+@keyframes xmas-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.xmas-ring-ripple {
+  animation: xmas-ring-ripple 2.2s ease-out infinite;
+}
+
+@keyframes xmas-ring-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+/* 링도 같은 이유로 모션-최소화 덮어쓰기를 두지 않는다(위 주석 참고). */
+
+/* ── 12월 시즌: 이미지 장식 움직임 (XmasDeco) ──
+ *
+ * 각도는 전부 --xmas-tilt(기본 기울기)를 **중심으로** 계산한다.
+ * 그래야 "살짝 기울어진 채로 흔들린다"가 되고, 멈췄을 때와 움직일 때의
+ * 기준 자세가 어긋나지 않는다.
+ */
+.xmas-deco {
+  transform: rotate(var(--xmas-tilt, 0deg));
+}
+
+/* 매달린 것처럼 흔들린다. 회전축이 위쪽 가운데라야 종·사탕·모빌이 자연스럽다. */
+.xmas-deco-swing {
+  transform-origin: 50% 0%;
+  animation: xmas-deco-swing var(--xmas-dur, 2.6s) ease-in-out infinite;
+}
+
+@keyframes xmas-deco-swing {
+  0%,
+  100% {
+    transform: rotate(calc(var(--xmas-tilt, 0deg) - var(--xmas-swing, 12deg)));
+  }
+  50% {
+    transform: rotate(calc(var(--xmas-tilt, 0deg) + var(--xmas-swing, 12deg)));
+  }
+}
+
+/* 제자리에서 한 바퀴. 눈결정처럼 축이 가운데인 것에만 쓴다. */
+.xmas-deco-spin {
+  transform-origin: 50% 50%;
+  animation: xmas-deco-spin var(--xmas-dur, 24s) linear infinite;
+}
+
+@keyframes xmas-deco-spin {
+  from {
+    transform: rotate(var(--xmas-tilt, 0deg));
+  }
+  to {
+    transform: rotate(calc(var(--xmas-tilt, 0deg) + 360deg));
+  }
+}
+
+/* 좌우 왕복. alternate 라서 한 번 간 뒤 되돌아온다. */
+.xmas-deco-patrol {
+  animation: xmas-deco-patrol var(--xmas-patrol-dur, 16s) ease-in-out infinite alternate;
+}
+
+@keyframes xmas-deco-patrol {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--xmas-patrol, 0px), 0, 0);
+  }
+}
+
+/*
+ * ⚠️ 여기에 prefers-reduced-motion 용 animation-duration 을 두지 말 것.
+ *    animation 단축 속성보다 나중에 선언되므로 호출부가 넘긴 --xmas-dur 를
+ *    **통째로 덮어쓴다.** OS 의 "동작 줄이기"가 켜진 기기에서는 속도를 아무리
+ *    올려도 고정된 느린 값으로만 움직였다(= 속도가 안 빨라지던 원인).
+ *    장식 속도의 기준은 호출부(XmasDeco 의 duration prop) 하나뿐이다.
+ */

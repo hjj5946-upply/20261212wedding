@@ -2,6 +2,8 @@ import { memo, useEffect, useMemo, useState } from "react";
 import type { WeddingConfig } from "../config/wedding";
 import { Section } from "../components/Section";
 import { useInView } from "../utils/useInView";
+import { IS_XMAS } from "../utils/season";
+import { SnowflakeMark } from "../components/ChristmasOrnaments";
 import { useStableViewportHeight } from "../utils/useStableViewportHeight";
 
 type Props = { data: WeddingConfig };
@@ -46,6 +48,53 @@ function diffParts(target: Date, now: Date) {
   const minutes = Math.floor((totalSec % 3600) / 60);
   const seconds = totalSec % 60;
   return { days, hours, minutes, seconds };
+}
+
+/**
+ * 청첩장이 보여줄 단계. 경계는 **전부 한국시간 기준**이다.
+ *
+ *  - "before" : 예식 시각(2026-12-12 13:20) 전 → 남은 시간 카운트다운
+ *  - "today"  : 예식 시각 ~ 그날 자정 → "오늘 부부가 되었습니다"
+ *  - "after"  : 다음 날 00:00 부터 → "부부가 된 지 N일"
+ *
+ * 식이 끝난 오후에 들어온 하객에게 카운트다운이 계속 보이지 않게 하려고
+ * "당일"의 기준을 자정이 아니라 **예식 시각**으로 잡았다.
+ */
+/**
+ * 미리보기용 "지금" 덮어쓰기.
+ *
+ * 예식 전/당일/이후 화면은 날짜가 와야만 볼 수 있어서, 쿼리로 시각을 넣어
+ * 세 단계를 미리 확인할 수 있게 했다. 값이 있으면 **시계가 멈춘다**(고정 시각).
+ *
+ *   ?when=2026-12-12T13:00:00%2B09:00  → 예식 20분 전
+ *   ?when=2026-12-12T14:00:00%2B09:00  → 예식 당일, 식 이후
+ *   ?when=2026-12-20T10:00:00%2B09:00  → 부부가 된 지 8일
+ *
+ * (URL 에서 + 는 공백으로 해석되므로 %2B 로 쓰거나 Z 표기를 쓴다)
+ */
+function readNowOverride(): Date | null {
+  const v = new URLSearchParams(window.location.search).get("when");
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+type Phase = "before" | "today" | "after";
+
+function getPhase(target: Date, now: Date): Phase {
+  if (now.getTime() < target.getTime()) return "before";
+  // 예식일 다음 한국 날짜의 자정
+  const nextMidnight = kstStartOfDay(target) + DAY_MS;
+  return now.getTime() < nextMidnight ? "today" : "after";
+}
+
+/**
+ * 예식일로부터 지난 일수(한국 날짜 기준).
+ * 12/13 이면 1, 12/14 면 2. 시각이 아니라 날짜 차이라서
+ * "13일이 되면 1일째"가 직관대로 맞는다.
+ */
+function daysSince(target: Date, now: Date) {
+  return clamp0(Math.round((kstStartOfDay(now) - kstStartOfDay(target)) / DAY_MS));
 }
 
 function buildCalendarGrid(year: number, month1to12: number) {
@@ -195,8 +244,12 @@ function InfoSectionBase({ data }: Props) {
               </div>
 
               {/* 헤더 */}
-              <div className="text-sm font-medium text-neutral-900 text-center">
-                {year}. {pad2(month)}
+              <div className="flex items-center justify-center gap-2 text-sm font-medium text-neutral-900">
+                {IS_XMAS && <SnowflakeMark size={10} />}
+                <span>
+                  {year}. {pad2(month)}
+                </span>
+                {IS_XMAS && <SnowflakeMark size={10} />}
               </div>
 
               {/* 요일 */}
@@ -227,7 +280,46 @@ function InfoSectionBase({ data }: Props) {
                       </span>
 
                       {/* 결혼 날짜 링 */}
-                      {isHit && <span className="absolute h-8 w-8 rounded-full border border-[#2fa833]/90" />}
+                      {/* 결혼 날짜 표시.
+                          12월 시즌에는 같은 자리에 **천천히 도는 점선 링**을 쓴다.
+                          CSS border 로는 점선을 돌릴 수 없어서 SVG stroke-dasharray 로 그린다.
+                          절대배치 + 부모의 flex 가운데 정렬 덕에 위치는 실선 링과 동일하다. */}
+                      {isHit &&
+                        (IS_XMAS ? (
+                          <>
+                            {/* 바깥으로 퍼지며 사라지는 파동 */}
+                            <svg
+                              className="xmas-ring-ripple pointer-events-none absolute h-8 w-8"
+                              viewBox="0 0 32 32"
+                              fill="none"
+                              aria-hidden
+                            >
+                              <circle cx="16" cy="16" r="15.2" stroke="#2fa833" strokeWidth="1" />
+                            </svg>
+
+                            {/* 도는 점선 링.
+                                원주(2π×15.2 ≈ 95.5)를 12등분한 7.9587 에 점선+간격을 맞춰
+                                한 바퀴가 딱 떨어지게 했다. 안 맞추면 이음매가 보인다. */}
+                            <svg
+                              className="xmas-ring pointer-events-none absolute h-8 w-8"
+                              viewBox="0 0 32 32"
+                              fill="none"
+                              aria-hidden
+                            >
+                              <circle
+                                cx="16"
+                                cy="16"
+                                r="15.2"
+                                stroke="#2fa833"
+                                strokeWidth="1.1"
+                                strokeDasharray="3.6 4.3587"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          </>
+                        ) : (
+                          <span className="absolute h-8 w-8 rounded-full border border-[#2fa833]/90" />
+                        ))}
                     </div>
                   );
                 })}
@@ -254,20 +346,63 @@ export const InfoSection = memo(InfoSectionBase);
  * 매초 다시 렌더했다. 출력 DOM 구조는 이전과 동일하다.
  */
 function Countdown({ target, running }: { target: Date; running: boolean }) {
-  const [now, setNow] = useState(() => new Date());
+  // ?when= 이 있으면 그 시각으로 고정한다(미리보기). 없으면 실제 현재 시각.
+  const override = useMemo(() => readNowOverride(), []);
+  const [now, setNow] = useState(() => override ?? new Date());
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || override) return;
     setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
-  }, [running]);
+  }, [running, override]);
 
   const { days, hours, minutes, seconds } = useMemo(
     () => diffParts(target, now),
     [target, now]
   );
 
+  const phase = getPhase(target, now);
+  const { year, month, day } = kstYmd(target);
+
+  // ── 예식 당일, 식이 시작된 뒤 ──
+  if (phase === "today") {
+    return (
+      <>
+        <div className="mt-10 rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm">
+          <div className="text-[11px] tracking-[0.3em] text-neutral-600">JUST MARRIED</div>
+          <div className="mt-3 text-3xl font-semibold tracking-[0.06em] text-neutral-900">
+            {year}. {pad2(month)}. {pad2(day)}.
+          </div>
+        </div>
+
+        <div className="mt-14 whitespace-pre-line text-sm leading-7 text-neutral-700">
+          {"오늘, 정준 ♥ 송희 두 사람이 부부가 되었습니다.\n함께해 주신 모든 분들께 진심으로 감사드립니다."}
+        </div>
+      </>
+    );
+  }
+
+  // ── 예식 다음 날부터 ──
+  if (phase === "after") {
+    const together = daysSince(target, now);
+    return (
+      <>
+        <div className="mt-10 rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm">
+          <div className="text-[11px] tracking-[0.3em] text-neutral-600">DAYS TOGETHER</div>
+          <div className="mt-3 text-4xl font-semibold text-neutral-900">{together}</div>
+        </div>
+
+        <div className="mt-14 whitespace-pre-line text-sm leading-7 text-neutral-700">
+          정준 ♥ 송희, 부부가 된 지{" "}
+          <span className="font-semibold text-neutral-900">{together}</span>일째입니다.
+          {"\n함께해 주신 모든 분들, 오래도록 기억하겠습니다."}
+        </div>
+      </>
+    );
+  }
+
+  // ── 예식 전 (기존과 동일) ──
   return (
     <>
       <div className="mt-10 grid grid-cols-4 gap-3">
@@ -283,7 +418,6 @@ function Countdown({ target, running }: { target: Date; running: boolean }) {
     </>
   );
 }
-
 function CountdownCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl bg-white p-3 text-center border border-neutral-200 shadow-sm">

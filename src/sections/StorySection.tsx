@@ -5,6 +5,8 @@ import { SectionTitle } from "../components/SectionTitle";
 import { asset } from "../utils/asset";
 import { useInView } from "../utils/useInView";
 import { PhotoGuard } from "../components/PhotoGuard";
+import { IS_XMAS } from "../utils/season";
+import { XmasDeco } from "../components/XmasDeco";
 
 type Props = { data: WeddingConfig };
 
@@ -134,6 +136,17 @@ function StorySectionBase({ data }: Props) {
   return (
     <Section id="story" className="px-5 py-12 border-t border-neutral-100 bg-white">
       <div ref={ref} className="mx-auto max-w-5xl">
+        {/* 12월 시즌: 제목 위 눈결정. 축이 가운데라 제자리에서 천천히 돈다. */}
+        {IS_XMAS && (
+          <XmasDeco
+            src="snow_reef.webp"
+            className="mb-5 flex justify-center"
+            imgClassName="h-14 w-auto"
+            motion="spin"
+            duration="26s"
+          />
+        )}
+
         <SectionTitle english="OUR STORY" korean="우리의 이야기" />
 
         {/* 타임라인 */}

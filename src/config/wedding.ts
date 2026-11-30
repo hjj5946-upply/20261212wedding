@@ -60,6 +60,19 @@ export type AccountInfo = {
     };
     copy: WeddingCopy;
 
+    /**
+     * 12월 시즌(크리스마스) 장식·문구.
+     * 이 기간을 벗어나면 평상시 화면으로 자동 복귀한다. 판정은 src/utils/season.ts.
+     */
+    christmas?: {
+      /** 시즌 시작 (ISO, +09:00 포함 — 한국 시간 기준) */
+      startISO: string;
+      /** 시즌 종료. **이 시각이 되면 꺼진다.** (ISO, +09:00 포함) */
+      endISO: string;
+      /** 푸터 인사 문구. **빈 문자열이면 문구 없이 장식만 나온다.** */
+      footerGreeting: string;
+    };
+
     couple: {
       groomName: string;
       brideName: string;
@@ -119,6 +132,14 @@ export type AccountInfo = {
       rsvpTitle: "RSVP",
       giftTitle: "마음 전하실 곳",
       giftNotice: "원하시는 분에 한해 마음 전하실 곳을 안내드립니다.",
+    },
+
+    christmas: {
+      startISO: "2026-12-03T00:00:00+09:00",
+      endISO: "2026-12-26T00:00:00+09:00",
+      // 크리스마스 자체를 알리는 게 아니라 연말 분위기만 내는 거라 문구는 비워 둔다.
+      // 여기에 글을 넣으면 푸터 장식 아래에 눈결정과 함께 한 줄로 나온다.
+      footerGreeting: "",
     },
   
     couple: {

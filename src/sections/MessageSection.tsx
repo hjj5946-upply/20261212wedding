@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { WeddingConfig } from "../config/wedding";
 import { Section } from "../components/Section";
-// import { asset } from "../utils/asset";
+import { IS_XMAS } from "../utils/season";
+import { HollyMotif } from "../components/ChristmasOrnaments";
+import { asset } from "../utils/asset";
 
 type Props = { data: WeddingConfig };
 
@@ -50,8 +52,10 @@ function WeddingDivider() {
       {/* 왼쪽 선 */}
       <div className="flex-1 h-[1px] bg-gradient-to-r from-transparent to-[#86cf70]"></div>
 
-      {/* 나뭇잎 문양 */}
+      {/* 문양: 평상시 나뭇잎, 12월 시즌에는 호랑가시나무(홀리).
+          ⚠️ 두 문양의 렌더 크기(52×32)가 같아야 양옆 선 길이(flex-1)가 그대로 유지된다. */}
       <div className="mx-4 flex items-center justify-center">
+        {IS_XMAS ? <HollyMotif /> : (
         <svg width="52" height="32" viewBox="0 0 42 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           {/* 왼쪽 잎 */}
           <path
@@ -70,6 +74,7 @@ function WeddingDivider() {
           {/* 중앙 줄기 점 */}
           <circle cx="21" cy="21" r="1" fill="#86cf70" />
         </svg>
+        )}
       </div>
 
       {/* 오른쪽 선 */}
@@ -103,8 +108,26 @@ function MessageSectionBase({ data }: Props) {
   }, []);
 
   return (
-    <Section id="message" className="px-5 py-16">
-      <div ref={rootRef} className="mx-auto max-w-md text-center">
+    <Section id="message" className="relative overflow-hidden px-5 py-16">
+      {/* 12월 시즌 배경: 트리 보케 사진.
+          사진 자체가 이미 아웃포커싱이라 블러는 살짝만 더 준다.
+          위아래를 흰색으로 녹여서 섹션 경계가 카드처럼 보이지 않게 한다.
+          빼려면 이 블록과 Section 의 relative/overflow-hidden 만 지우면 된다. */}
+      {IS_XMAS && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <img
+            src={asset("images/tree_2.webp")}
+            alt=""
+            className="h-full w-full scale-110 object-cover opacity-35 blur-[1px]"
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white via-white/45 to-white" />
+        </div>
+      )}
+
+      <div ref={rootRef} className="relative mx-auto max-w-md text-center">
         {/* 로고 */}
         {/* <div
           className={[
